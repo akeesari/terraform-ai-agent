@@ -1,0 +1,13 @@
+terraform_version: ">=1.5.0"
+azurerm_version: "~> 3.0"
+
+naming_prefix: "prod"
+
+default_tags:
+  ManagedBy: "Terraform"
+  Environment: "Production"
+  SecurityLevel: "High"
+  Compliance: "Required"
+
+enable_diagnostics: true
+enable_private_endpoint: true

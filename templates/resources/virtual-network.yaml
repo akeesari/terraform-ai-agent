@@ -1,0 +1,147 @@
+resource_type: virtual-network
+terraform_resource: azurerm_virtual_network
+display_name: Azure Virtual Network
+description: Creates an Azure Virtual Network with subnets and network security groups
+
+variables:
+  - name: name
+    type: string
+    description: The name of the virtual network.
+    required: true
+
+  - name: resource_group_name
+    type: string
+    description: The name of the resource group in which to create the virtual network.
+    required: true
+
+  - name: location
+    type: string
+    description: The Azure region where the virtual network should be created.
+    required: true
+
+  - name: address_space
+    type: list(string)
+    description: The address space that is used by the virtual network.
+    required: true
+
+  - name: dns_servers
+    type: list(string)
+    description: List of DNS servers IP addresses.
+    default: []
+    required: false
+
+  - name: subnets
+    type: |
+      list(object({
+        name           = string
+        address_prefix = string
+        security_group = bool
+      }))
+    description: List of subnets to create within the virtual network.
+    default: []
+    required: false
+
+  - name: tags
+    type: map(string)
+    description: A mapping of tags to assign to the resource.
+    default: {}
+    required: false
+
+outputs:
+  - name: id
+    description: The ID of the Virtual Network.
+    value: azurerm_virtual_network.this.id
+    sensitive: false
+
+  - name: name
+    description: The name of the Virtual Network.
+    value: azurerm_virtual_network.this.name
+    sensitive: false
+
+  - name: address_space
+    description: The address space of the Virtual Network.
+    value: azurerm_virtual_network.this.address_space
+    sensitive: false
+
+  - name: subnet_ids
+    description: Map of subnet names to their IDs.
+    value: "{ for k, v in azurerm_subnet.this : k => v.id }"
+    sensitive: false
+
+locals: |
+  locals {
+    default_tags = {
+      ManagedBy = "Terraform"
+      Module    = "virtual-network"
+    }
+    tags = merge(local.default_tags, var.tags)
+  }
+
+main_resource_block: |
+  resource "azurerm_virtual_network" "this" {
+    name                = var.name
+    resource_group_name = var.resource_group_name
+    location            = var.location
+    address_space       = var.address_space
+    dns_servers         = var.dns_servers
+    
+    tags = local.tags
+  }
+
+additional_resources:
+  - |
+    resource "azurerm_subnet" "this" {
+      for_each = { for subnet in var.subnets : subnet.name => subnet }
+      
+      name                 = each.value.name
+      resource_group_name  = var.resource_group_name
+      virtual_network_name = azurerm_virtual_network.this.name
+      address_prefixes     = [each.value.address_prefix]
+    }
+  - |
+    resource "azurerm_network_security_group" "this" {
+      for_each = { for subnet in var.subnets : subnet.name => subnet if subnet.security_group }
+      
+      name                = "${each.value.name}-nsg"
+      location            = var.location
+      resource_group_name = var.resource_group_name
+      
+      tags = local.tags
+    }
+  - |
+    resource "azurerm_subnet_network_security_group_association" "this" {
+      for_each = { for subnet in var.subnets : subnet.name => subnet if subnet.security_group }
+      
+      subnet_id                 = azurerm_subnet.this[each.key].id
+      network_security_group_id = azurerm_network_security_group.this[each.key].id
+    }
+
+data_sources: []
+
+example_usage: |
+  module "virtual_network" {
+    source = "./modules/virtual-network"
+    
+    name                = "my-vnet"
+    resource_group_name = "my-resource-group"
+    location            = "eastus"
+    address_space       = ["10.0.0.0/16"]
+    
+    subnets = [
+      {
+        name           = "subnet-1"
+        address_prefix = "10.0.1.0/24"
+        security_group = true
+      },
+      {
+        name           = "subnet-2"
+        address_prefix = "10.0.2.0/24"
+        security_group = true
+      }
+    ]
+    
+    tags = {
+      Environment = "Production"
+      CostCenter  = "IT"
+    }
+  }

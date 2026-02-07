@@ -1,0 +1,65 @@
+resource_type: sql-database
+terraform_resource: azurerm_mssql_database
+display_name: SQL Database
+description: Azure SQL Database with encryption and optional monitoring.
+module_pattern: single
+variables:
+- name: name
+  type: string
+  description: The name of the SQL Database.
+  required: true
+  validation:
+    condition: length(var.name) <= 128
+    error_message: The name must be 128 characters or less.
+- name: resource_group_name
+  type: string
+  description: The name of the resource group.
+  required: true
+- name: location
+  type: string
+  description: The Azure region where the SQL Database will be created.
+  required: true
+- name: server_name
+  type: string
+  description: The name of the SQL Server.
+  required: true
+- name: tags
+  type: map(string)
+  description: A map of tags to assign to the resource.
+  default: {}
+  required: false
+outputs:
+- name: database_id
+  description: The ID of the SQL Database.
+  value: azurerm_mssql_database.this.id
+  sensitive: false
+- name: connection_string
+  description: The connection string for the SQL Database.
+  value: azurerm_mssql_database.this.connection_string
+  sensitive: true
+locals: "locals {\n  default_tags = {\n    ManagedBy = \"Terraform\"\n    Module \
+  \   = \"sql-database-module\"\n  }\n  tags = merge(local.default_tags, var.tags)\n\
+  }\n"
+data_sources: 'data "azurerm_client_config" "current" {}
+
+  '
+main_resource_block: "resource \"azurerm_mssql_database\" \"this\" {\n  name     \
+  \           = var.name\n  resource_group_name = var.resource_group_name\n  location\
+  \            = var.location\n  server_name         = var.server_name\n  tags   \
+  \             = local.tags\n\n  extended_auditing_policy {\n    storage_endpoint\
+  \ = \"https://${var.storage_account_name}.blob.core.windows.net/\"\n    storage_account_access_key\
+  \ = var.storage_account_access_key\n    retention_in_days = 30\n  }\n\n  lifecycle\
+  \ {\n    ignore_changes = [\n      tags\n    ]\n  }\n}\n"
+additional_resources: []
+diagnostic_settings: "resource \"azurerm_monitor_diagnostic_setting\" \"this\" {\n\
+  \  for_each = var.enable_monitoring ? { \"enabled\": true } : {}\n  name       \
+  \        = \"${var.name}-diagnostics\"\n  target_resource_id = azurerm_mssql_database.this.id\n\
+  \n  log {\n    category = \"SQLSecurityAuditEvents\"\n    enabled  = true\n    retention_policy\
+  \ {\n      enabled = true\n      days    = 30\n    }\n  }\n}\n"
+private_endpoint: '# No private endpoint configuration
+
+  '
+example_usage: "module \"sql_database\" {\n  source              = \"./modules/sql-database\"\
+  \n  name                = \"example-db\"\n  resource_group_name = \"example-rg\"\
+  \n  location            = \"East US\"\n  server_name         = \"example-sql-server\"\
+  \n  tags                = {\n    Environment = \"Production\"\n  }\n}"

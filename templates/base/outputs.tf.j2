@@ -1,0 +1,10 @@
+{% for output in spec.outputs %}
+output "{{ output.name }}" {
+  description = "{{ output.description }}"
+  value       = {{ output.value }}
+  {% if output.sensitive %}
+  sensitive   = true
+  {% endif %}
+}
+
+{% endfor %}

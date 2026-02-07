@@ -1,0 +1,55 @@
+# {{ spec.display_name }}
+
+{{ spec.description }}
+
+## Features
+
+- Production-ready configuration
+- Secure-by-default settings
+- Comprehensive tagging support
+- Output values for downstream dependencies
+
+## Usage
+
+```hcl
+{{ spec.example_usage }}
+```
+
+## Requirements
+
+| Name | Version |
+|------|---------|
+| terraform | >= 1.5.0 |
+| azurerm | ~> 3.0 |
+
+## Providers
+
+| Name | Version |
+|------|---------|
+| azurerm | ~> 3.0 |
+
+## Resources
+
+| Name | Type |
+|------|------|
+| {{ spec.terraform_resource }} | resource |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+{% for variable in spec.variables %}
+| {{ variable.name }} | {{ variable.description }} | `{{ variable.type }}` | {% if variable.default is not none %}`{{ variable.default | tojson }}`{% else %}n/a{% endif %} | {% if variable.required %}yes{% else %}no{% endif %} |
+{% endfor %}
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+{% for output in spec.outputs %}
+| {{ output.name }} | {{ output.description }} |
+{% endfor %}
+
+## License
+
+Internal use only.

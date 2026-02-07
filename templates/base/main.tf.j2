@@ -1,0 +1,8 @@
+{{ spec.main_resource_block }}
+
+{% if spec.additional_resources %}
+{% for resource in spec.additional_resources %}
+
+{{ resource }}
+{% endfor %}
+{% endif %}

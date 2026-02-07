@@ -1,0 +1,14 @@
+terraform {
+  required_version = "{{ terraform_version }}"
+
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "{{ azurerm_version }}"
+    }
+  }
+}
+
+provider "azurerm" {
+  features {}
+}

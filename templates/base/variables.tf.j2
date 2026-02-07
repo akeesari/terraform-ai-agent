@@ -1,0 +1,28 @@
+{% if spec.data_sources %}
+{{ spec.data_sources }}
+
+{% endif %}
+{% if spec.locals %}
+{{ spec.locals }}
+
+{% endif %}
+{% for variable in spec.variables %}
+variable "{{ variable.name }}" {
+  description = "{{ variable.description }}"
+  type        = {{ variable.type }}
+  {% if variable.default is not none %}
+  default     = {{ variable.default | tojson }}
+  {% endif %}
+  {% if not variable.required and variable.default is none %}
+  default     = null
+  {% endif %}
+  {% if variable.validation %}
+
+  validation {
+    condition     = {{ variable.validation.condition }}
+    error_message = "{{ variable.validation.error_message }}"
+  }
+  {% endif %}
+}
+
+{% endfor %}

@@ -1,0 +1,11 @@
+terraform_version: ">=1.5.0"
+azurerm_version: "~> 3.0"
+
+naming_prefix: null
+
+default_tags:
+  ManagedBy: "Terraform"
+  Environment: "var.environment"
+
+enable_diagnostics: true
+enable_private_endpoint: false
